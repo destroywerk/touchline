@@ -60,6 +60,8 @@ h1{letter-spacing:-.025em}h2,h3,h4{letter-spacing:-.015em}
 
 .tabs button:not(.active):hover,.detail-tabs button:not(.active):hover{box-shadow:inset 0 0 0 1px #91b6a0}.event-card{display:block;width:10px;height:14px;border-radius:2px}.event-card.yellow-card{background:#f1c40f}.event-card.red-card{background:#dc3333}.event-icon svg{width:17px;height:17px;stroke-width:2;color:var(--accent)}
 @media(max-width:700px){.page-heading .page-title{display:none}.page-heading{grid-template-rows:44px;height:88px;min-height:88px;padding:22px 0;gap:0}}
+
+@media(max-width:700px){.favourite-empty{display:flex;align-items:center;flex-wrap:wrap}.favourite-empty button{padding:0;display:inline-flex;align-items:center}.toolbar>.date-picker{grid-row:1}.toolbar>.tabs{grid-row:2}.toolbar>.league-filter{grid-row:3}}
 </style></head><body><div id="app"><div class="boot">Loading Touchline…</div></div><dialog id="teams-dialog" aria-labelledby="teams-title"><div class="dialog-head"><div><span class="eyebrow">Make it yours</span><h2 id="teams-title">Your teams, first.</h2></div><button class="icon-button" data-action="close-teams" aria-label="Close team picker">×</button></div><p>Follow teams to bring their matches to the top.</p><label class="search"><input id="team-search" placeholder="Search teams" aria-label="Search favourite teams"></label><div id="team-options"></div><div class="dialog-footer"><span>Saved on this device</span><button class="primary" data-action="close-teams">Done</button></div></dialog><script type="module">// Generated from backend/espn.mjs. Public, no-key ESPN feed; no server credentials.
 const Shared = (() => {
 // BSD transport stays on the server. The app consumes this provider-neutral shape.
