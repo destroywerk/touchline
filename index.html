@@ -48,6 +48,8 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opa
 .fav-card.selected,.match-row.selected{background:color-mix(in srgb,var(--accent) 10%,#fff)}.fav-card.selected:hover,.match-row.selected:hover{background:color-mix(in srgb,var(--accent) 14%,#fff)}.club-motto{color:inherit;text-decoration:none}.club-motto:hover{text-decoration:underline}.page-heading .subtitle{min-height:1.5em}
 
 h1{letter-spacing:-.025em}h2,h3,h4{letter-spacing:-.015em}
+
+.fav-card.selected,.fav-card.selected:hover,.match-row.selected,.match-row.selected:hover{box-shadow:none}
 </style></head><body><div id="app"><div class="boot">Loading Touchline…</div></div><dialog id="teams-dialog" aria-labelledby="teams-title"><div class="dialog-head"><div><span class="eyebrow">Make it yours</span><h2 id="teams-title">Your teams, first.</h2></div><button class="icon-button" data-action="close-teams" aria-label="Close team picker">×</button></div><p>Follow teams to bring their matches to the top.</p><label class="search"><input id="team-search" placeholder="Search teams" aria-label="Search favourite teams"></label><div id="team-options"></div><div class="dialog-footer"><span>Saved on this device</span><button class="primary" data-action="close-teams">Done</button></div></dialog><script type="module">// Generated from backend/espn.mjs. Public, no-key ESPN feed; no server credentials.
 const Shared = (() => {
 // BSD transport stays on the server. The app consumes this provider-neutral shape.
