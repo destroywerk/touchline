@@ -244,7 +244,9 @@ function createEspnProvider({ fetchImpl = fetch, now = Date.now, cache = new Sha
   }
   async function teams() {
     const settled = await Promise.allSettled(ESPN_COMPETITIONS.map(c => cache.get(`espn:teams:${c.slug}`, 86_400_000, async () => {
-      const j = await request(`${BASE}${c.slug}/teams?limit=1000`);
+      // Explicit locale parameters select the CDN variant with browser CORS
+      // headers for all seven competitions, including application/json requests.
+      const j = await request(`${BASE}${c.slug}/teams?limit=1000&region=gb&lang=en`);
       const list = j.sports?.[0]?.leagues?.[0]?.teams;
       if (!Array.isArray(list)) throw new ProviderError('invalid_payload', 'The team directory is unavailable.');
       return list.map(t => ({ ...normalizeTeam(t.team), competitionIds: [c.id], leagueSlug: c.slug }));
