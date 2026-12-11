@@ -750,8 +750,8 @@ const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?esc(u.href
 const londonDate=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 const dateText=(date,opts={day:'numeric',month:'short'})=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',...opts}).format(new Date(date+'T12:00:00Z'));
 const isLive=m=>['live','halftime','extra-time','penalties'].includes(m.status);
-const teamName=t=>{const team=getTeam(t),name=team.shortName||team.name||'Team to be confirmed';return team.competitionIds?.includes('womens-super-league')&&!/women/i.test(name)?`${name} Women`:name};
-const clubName=t=>t.competitionIds?.includes('womens-super-league')&&!/women/i.test(t.name)?`${t.name} Women`:t.name;
+const teamName=t=>clubName(getTeam(t),true);
+const clubName=(t,short=false)=>{if(/^London City(?: Lionesses)?(?: Women)?$/i.test(t?.name||t?.shortName||''))return 'London City Lionesses';const name=(short?t?.shortName:null)||t?.name||'Team to be confirmed';return t?.competitionIds?.includes('womens-super-league')&&!/women/i.test(name)?`${name} Women`:name};
 function readSaved(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 const systemTheme=matchMedia('(prefers-color-scheme: dark)');
 let themePreference=readSaved('touchline-theme',null);
