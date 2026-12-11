@@ -183,7 +183,7 @@ html[data-theme="dark"] :is(.score-team,.page-title,.team-tile-main) .badge{padd
 /* Main navigation stays in the masthead; followed clubs live in the directory. */
 .masthead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center}
 .masthead .brand{justify-self:start}.masthead .mastnav{justify-self:center;margin:0}.masthead .maker-credit{justify-self:end}
-.directory-page{margin-top:28px}.directory-section{margin-bottom:30px}.directory-section>h2{font-size:18px;line-height:1.4;margin-bottom:14px}.directory-empty{border:1px dashed var(--line);border-radius:16px;min-height:60px;padding:18px 20px;color:var(--muted);line-height:1.5}
+.directory-page{margin-top:26px}.directory-section{margin-bottom:30px}.directory-section>h2{font-size:18px;line-height:1.4;margin-bottom:14px}.directory-empty{border:1px dashed var(--line);border-radius:16px;min-height:60px;padding:18px 20px;color:var(--muted);line-height:1.5}
 .club-heading{grid-template-columns:minmax(0,1fr)}
 @media(min-width:701px) and (max-width:850px){.club-heading{height:143px;min-height:143px;grid-template-rows:auto;padding:26px 0}}
 @media(max-width:700px){
@@ -226,7 +226,7 @@ html[data-theme="dark"] :is(.score-team,.page-title,.team-tile-main) .badge{padd
  .footnote>.footer-credit{grid-column:2;grid-row:2;justify-self:end;text-align:right;font-size:11px}
 }
 
-.directory-controls .search{position:relative}.directory-controls .search input{padding-right:30px}
+.directory-controls .search{position:relative;border-radius:9px;padding-inline:12px;background:var(--surface)}.directory-controls .search input{padding-right:30px}
 .search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:9px;color:var(--muted)}
 .search-clear svg{width:17px;height:17px}.search-clear:hover{background:var(--hover-bg,var(--tint));color:var(--ink)}
 
@@ -255,7 +255,9 @@ html{scrollbar-gutter:stable}.detail-top{min-height:65px}
 .scores-workspace .toolbar:has(+.favourites){margin-bottom:24px}.scores-workspace .favourites{margin-bottom:0}
 
 .results-section-heading{font-size:16px;line-height:1.5;font-weight:700;margin:0 0 12px}.all-matches-heading{margin-top:20px;margin-bottom:0}.all-matches-heading+.results-meta{margin-top:4px}
-.toolbar .date-text{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:8px;white-space:nowrap}.toolbar .date-text small{display:inline;margin:0}
+.toolbar .date-text{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:8px;white-space:nowrap}.toolbar .date-text small{display:inline;margin:0;font-size:inherit}
+
+html .directory-controls .search:hover{background:var(--hover-bg);border-color:var(--accent)}
 </style></head><body><div id="app"><div class="boot">Loading Touchline…</div></div><script type="module">// Generated from backend/espn.mjs. Public, no-key ESPN feed; no server credentials.
 const Shared = (() => {
 // BSD transport stays on the server. The app consumes this provider-neutral shape.
@@ -457,7 +459,9 @@ function normalizeSummary(raw, competition) {
   if (!raw.header?.competitions?.length) throw new ProviderError('not_found', 'Match details are not available.', 404);
   const match = normalizeEspnMatch(raw.header, competition);
   const c = raw.header.competitions[0];
-  const entries = raw.keyEvents ?? c.details ?? [];
+  const started = ['live', 'halftime', 'extra-time', 'penalties', 'finished', 'suspended', 'abandoned'].includes(match.status)
+    && c.status?.type?.state !== 'pre';
+  const entries = started ? raw.keyEvents ?? c.details ?? [] : [];
   const events = entries.map((e, i) => ({ id: String(e.id ?? i), minute: Number.parseInt(e.clock?.displayValue, 10) || null,
     clock: e.clock?.displayValue ?? '', type: e.type?.type ?? e.type?.text ?? (e.scoringPlay ? 'goal' : 'event'),
     text: e.text ?? e.type?.text ?? (e.scoringPlay ? 'Goal' : ''), teamId: e.team?.id ? `espn:${e.team.id}` : null,
@@ -482,10 +486,15 @@ function normalizeSummary(raw, competition) {
   });
   const h = raw.boxscore?.teams?.find(t => `espn:${t.team?.id}` === match.home.id);
   const a = raw.boxscore?.teams?.find(t => `espn:${t.team?.id}` === match.away.id);
-  const names = new Set([...(h?.statistics ?? []), ...(a?.statistics ?? [])].map(x => x.name));
+  // Before kick-off ESPN puts season comparisons in boxscore.teams.statistics.
+  // They must never be presented as statistics for this match, even if retained
+  // briefly by the feed after its status changes to live.
+  const seasonOnly = new Set(['goalDifference', 'totalGoals', 'goalAssists', 'goalsConceded']);
+  const names = new Set((started ? [...(h?.statistics ?? []), ...(a?.statistics ?? [])] : [])
+    .map(x => x.name).filter(name => name && !seasonOnly.has(name)));
   const stats = [...names].map(name => { const hs = h?.statistics?.find(s => s.name === name), as = a?.statistics?.find(s => s.name === name);
     return { name, label: hs?.label ?? as?.label ?? name, home: hs?.displayValue ?? null, away: as?.displayValue ?? null }; });
-  const lineups = (raw.rosters ?? []).map(r => ({ teamId: `espn:${r.team.id}`, teamName: r.team.displayName,
+  const lineups = (raw.rosters ?? []).filter(r => r.team?.id && r.roster?.some(p => p.starter === true)).map(r => ({ teamId: `espn:${r.team.id}`, teamName: r.team.displayName,
     formation: r.formation ?? null, players: (r.roster ?? []).map(p => ({ id: `espn:${p.athlete?.id}`, name: p.athlete?.displayName ?? '',
       number: p.jersey ?? null, position: p.position?.abbreviation ?? p.position?.name ?? null, starter: p.starter === true })) }));
   return { ...match, venue: raw.gameInfo?.venue?.fullName ?? match.venue, events, goals, stats, lineups,
@@ -967,7 +976,7 @@ function timelineEvents(events,match={}){
  return visible.reverse();
 }
 function eventIcon(e){const icons={goal:['Goal','⚽'],'yellow-card':['Yellow card','<span class="event-card yellow-card"></span>'],'red-card':['Red card','<span class="event-card red-card"></span>'],substitution:['Substitution on','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>']};const icon=icons[e.icon];return icon?`<span class="event-icon${e.icon==='goal'?' event-icon-goal':''}" role="img" aria-label="${icon[0]}">${icon[1]}</span>`:'<span class="event-icon" aria-hidden="true">·</span>'}
-function detailContent(m){if(detailTab==='overview'){const ev=timelineEvents(m.events,m);return `<h3>Match moments</h3>${ev.length?ev.map(e=>`<div class="event"><span class="event-time">${esc(e.clock||e.minute||'')}</span>${eventIcon(e)}<div><strong>${esc(e.title)}</strong>${e.text&&e.text!==e.type&&e.text!==e.title?`<p>${esc(e.text)}</p>`:''}</div></div>`).join(''):`<p class="muted">${m.status==='scheduled'?'Team news and key moments will appear here when available.':'A detailed event timeline is not available for this match.'}</p>`}${m.round?`<div class="fact"><span>Round</span><strong>${esc(m.round)}</strong></div>`:''}${m.partialErrors?.length?'<p class="availability-note">Some match information is currently unavailable.</p>':''}`}if(detailTab==='stats'){const stats=(m.stats||[]).filter(s=>s.home!=null||s.away!=null);return `<h3>Match stats</h3>${stats.length?stats.map(s=>{const h=parseFloat(s.home),a=parseFloat(s.away);return `<div class="stat"><div class="stat-values"><strong>${esc(s.home??'–')}</strong><span>${esc(s.label||s.name)}</span><strong>${esc(s.away??'–')}</strong></div>${Number.isFinite(h)&&Number.isFinite(a)&&h+a>0?`<div class="stat-bar"><i style="width:${h/(h+a)*100}%"></i><i style="width:${a/(h+a)*100}%"></i></div>`:''}</div>`}).join(''):'<p class="muted">Match statistics are not available yet.</p>'}`}const lineups=m.lineups||[];return `<h3>Line-ups</h3>${lineups.length?`<div class="lineup-grid">${lineups.map(t=>`<section><div class="lineup-team">${badge({id:t.teamId,name:t.teamName})}<strong>${esc(t.teamName)}</strong></div>${t.formation?`<p class="formation">${esc(t.formation)}</p>`:''}${['Starting XI','Substitutes'].map((label,i)=>{const players=t.players.filter(p=>i?!p.starter:p.starter);return players.length?`<h4>${label}</h4>${players.map(p=>`<div class="lineup-player"><span>${esc(p.number??'–')}</span><div>${esc(p.name)}<small>${esc(p.position||'')}</small></div></div>`).join('')}`:''}).join('')}</section>`).join('')}</div>`:'<p class="muted">Confirmed line-ups are not available yet.</p>'}`}
+function detailContent(m){if(detailTab==='overview'){const ev=timelineEvents(m.events,m);return `<h3>Match moments</h3>${ev.length?ev.map(e=>`<div class="event"><span class="event-time">${esc(e.clock||e.minute||'')}</span>${eventIcon(e)}<div><strong>${esc(e.title)}</strong>${e.text&&e.text!==e.type&&e.text!==e.title?`<p>${esc(e.text)}</p>`:''}</div></div>`).join(''):`<p class="muted">${m.status==='scheduled'?'Team news and key moments will appear here when available.':'A detailed event timeline is not available for this match.'}</p>`}${m.round?`<div class="fact"><span>Round</span><strong>${esc(m.round)}</strong></div>`:''}${m.partialErrors?.length?'<p class="availability-note">Some match information is currently unavailable.</p>':''}`}if(detailTab==='stats'){const started=['live','halftime','extra-time','penalties','finished','suspended','abandoned'].includes(m.status);const stats=(started?m.stats||[]:[]).filter(s=>s.home!=null||s.away!=null);return `<h3>Match stats</h3>${stats.length?stats.map(s=>{const h=parseFloat(s.home),a=parseFloat(s.away);return `<div class="stat"><div class="stat-values"><strong>${esc(s.home??'–')}</strong><span>${esc(s.label||s.name)}</span><strong>${esc(s.away??'–')}</strong></div>${Number.isFinite(h)&&Number.isFinite(a)&&h+a>0?`<div class="stat-bar"><i style="width:${h/(h+a)*100}%"></i><i style="width:${a/(h+a)*100}%"></i></div>`:''}</div>`}).join(''):`<p class="muted">${m.status==='scheduled'?'Match statistics will appear once the match starts.':'Match statistics are not available yet.'}</p>`}`}const lineups=m.lineups||[];return `<h3>Line-ups</h3>${lineups.length?`<div class="lineup-grid">${lineups.map(t=>`<section><div class="lineup-team">${badge({id:t.teamId,name:t.teamName})}<strong>${esc(t.teamName)}</strong></div>${t.formation?`<p class="formation">${esc(t.formation)}</p>`:''}${['Starting XI','Substitutes'].map((label,i)=>{const players=t.players.filter(p=>i?!p.starter:p.starter);return players.length?`<h4>${label}</h4>${players.map(p=>`<div class="lineup-player"><span>${esc(p.number??'–')}</span><div>${esc(p.name)}<small>${esc(p.position||'')}</small></div></div>`).join('')}`:''}).join('')}</section>`).join('')}</div>`:'<p class="muted">Confirmed line-ups are not available yet.</p>'}`}
 function directoryTile(t){const followed=!!favourites?.includes(t.id);return `<article class="team-tile"><button class="team-tile-main" data-team-page="${esc(t.id)}">${badge(t)}<span><strong>${esc(clubName(t))}</strong><small>${esc(leagues.find(l=>l[0]===t.competitionIds?.[0])?.[1]||'Football club')}</small></span></button><button class="follow-icon ${followed?'following':''}" data-follow="${esc(t.id)}" aria-label="${followed?'Unfollow':'Follow'} ${esc(clubName(t))}" aria-pressed="${followed}">${icons.star}</button></article>`}
 function directoryView(){
  const q=directoryQuery.toLowerCase(),list=directory.filter(t=>t.competitionIds?.some(includesCompetition)&&clubName(t).toLowerCase().includes(q));
