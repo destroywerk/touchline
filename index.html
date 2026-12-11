@@ -239,6 +239,10 @@ html{scrollbar-gutter:stable}.detail-top{min-height:65px}
 .toolbar>.league-filter{grid-column:2;grid-row:1;width:210px;justify-self:end}
 .toolbar .date-text{flex:1;min-width:0}
 .directory-controls{gap:24px}.directory-controls>.league-filter{width:210px;flex-shrink:0}
+:root{--control-height:51px}
+.directory-controls .search,.competition-trigger,.toolbar>.date-picker,.masthead .main-tabs button{height:var(--control-height);min-height:var(--control-height)}
+.toolbar>.date-picker{width:100%;justify-self:stretch}
+.toolbar .date-text{height:calc(var(--control-height) - 2px)}
 @media(max-width:700px){
  .toolbar{grid-template-columns:1fr;gap:12px}
  .toolbar>.date-picker{width:100%;grid-column:1;grid-row:1}
