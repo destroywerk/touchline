@@ -854,7 +854,8 @@ const ESPN_COMPETITIONS = [
   { id: 'ligue-1', name: 'Ligue 1', country: 'France', slug: 'fra.1' },
   { id: 'scottish-premiership', name: 'Scottish Premiership', country: 'Scotland', slug: 'sco.1' },
   { id: 'serie-a', name: 'Serie A', country: 'Italy', slug: 'ita.1' },
-  { id: 'womens-super-league', name: "Women's Super League", country: 'England', slug: 'eng.w.1' },
+  { id: 'womens-super-league', name: "Women's Super League", country: 'England', slug: 'eng.w.1', gender: 'women' },
+  { id: 'national-league', name: 'National League', country: 'England', slug: 'eng.5', gender: 'men' },
 ].map(c => ({ ...c, available: true }));
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const SOURCE = 'ESPN public feed';
@@ -867,10 +868,10 @@ const https = x => typeof x === 'string' && x.startsWith('https://') ? x : null;
 function normalizeTeam(t, competition = null) {
   const women = competition?.gender === 'women', national = competition?.national === true;
   const name = t.displayName ?? t.name, shortName = t.shortDisplayName ?? name;
-  const label = value => women && national && !/\bwomen\b/i.test(value) ? `${value} Women` : value;
+  const label = value => women && !/\bwomen\b/i.test(value) ? `${value} Women` : value;
   return { id: `espn:${t.id}`, providerId: String(t.id), name: label(name),
     shortName: label(shortName), abbreviation: t.abbreviation ?? '',
-    ...(national ? { national: true, gender: competition.gender } : {}),
+    ...(competition?.gender ? { gender: competition.gender } : {}), ...(national ? { national: true } : {}),
     logo: https(t.logo ?? t.logos?.find(x => x.rel?.includes('default'))?.href ?? t.logos?.[0]?.href),
     color: /^[a-f\d]{6}$/i.test(t.color ?? '') ? `#${t.color}` : null };
 }
@@ -1055,7 +1056,7 @@ function createEspnOnlyProvider({ fetchImpl = fetch, now = Date.now, cache = new
       const j = await request(`${BASE}${c.slug}/teams?limit=1000&region=gb&lang=en`);
       const list = j.sports?.[0]?.leagues?.[0]?.teams;
       if (!Array.isArray(list)) throw new ProviderError('invalid_payload', 'The team directory is unavailable.');
-      return list.map(t => ({ ...normalizeTeam(t.team), competitionIds: [c.id], leagueSlug: c.slug }));
+      return list.map(t => ({ ...normalizeTeam(t.team, c), competitionIds: [c.id], leagueSlug: c.slug }));
     })));
     const merged = new Map(), competitionErrors = [], received = []; let stale = false;
     settled.forEach((r, i) => {
@@ -1128,12 +1129,18 @@ const NATIONAL_COMPETITIONS = [
 ];
 const FOTMOB_LEAGUE_URL = 'https://www.fotmob.com/leagues/8944/matches/national-north-south';
 const FOTMOB_SOURCE = 'FotMob public feed';
+const WSL2_COMPETITION = { id: 'womens-super-league-2', name: 'WSL2', country: 'England', gender: 'women',
+  source: FOTMOB_SOURCE, available: true, providerLeagueId: '9294' };
+const WSL2_URL = 'https://www.fotmob.com/leagues/9294/matches/wsl-2';
 // Verified successor-club identity, not the former Macclesfield Town.
 const FOTMOB_TEAM_ALIASES = { '8599': 'espn:131494' };
-function fotmobTeam(t) {
+function fotmobTeam(t, competition = null) {
   const providerId = String(t.id);
-  return { id: FOTMOB_TEAM_ALIASES[providerId] ?? `fotmob:${providerId}`, providerId, name: t.name,
-    shortName: t.shortName ?? t.name, abbreviation: '', color: null, source: FOTMOB_SOURCE,
+  const label = value => { const name = competition?.gender === 'women' ? value.replace(/\s*\(W\)\s*$/i, '').trim() : value;
+    return competition?.gender === 'women' && !/\bwomen\b/i.test(name) ? `${name} Women` : name; };
+  return { id: FOTMOB_TEAM_ALIASES[providerId] ?? `fotmob:${providerId}`, providerId, name: label(t.name),
+    shortName: label(t.shortName ?? t.name), abbreviation: '', color: null, source: FOTMOB_SOURCE,
+    ...(competition?.gender ? { gender: competition.gender } : {}),
     logo: `https://images.fotmob.com/image_resources/logo/teamlogo/${providerId}.png` };
 }
 function parseFotmobPage(html) {
@@ -1155,19 +1162,20 @@ function fotmobStatus(s) {
   if (/half.?time|\bHT\b/i.test(reason)) return 'halftime';
   return s.started ? 'live' : 'scheduled';
 }
-function normalizeFotmobLeague(page) {
-  const groups = page.table?.[0]?.data?.tables;
-  if (!Array.isArray(groups) || !Array.isArray(page.fixtures?.allMatches)) throw new ProviderError('invalid_payload', 'National League data is unavailable.');
+function normalizeFotmobLeague(page, competitions = NATIONAL_COMPETITIONS) {
+  const data = page.table?.[0]?.data;
+  const groups = data?.tables ?? (data?.table ? [data] : null);
+  if (!Array.isArray(groups) || !Array.isArray(page.fixtures?.allMatches)) throw new ProviderError('invalid_payload', 'FotMob league data is unavailable.');
   const teams = [], standings = {}, membership = new Map();
-  for (const c of NATIONAL_COMPETITIONS) {
-    const group = groups.find(g => g.leagueName === c.name);
+  for (const c of competitions) {
+    const group = groups.find(g => g.leagueName === c.name || (c.providerLeagueId && String(g.leagueId) === c.providerLeagueId));
     if (!Array.isArray(group?.table?.all) || !group.table.all.length) throw new ProviderError('invalid_payload', `${c.name} table is unavailable.`);
     standings[c.id] = group.table.all.map(row => {
-      const t = { ...fotmobTeam(row), competitionIds: [c.id] };
+      const t = { ...fotmobTeam(row, c), competitionIds: [c.id] };
       teams.push(t); membership.set(t.providerId, c);
       return { position: row.idx ?? null, teamId: t.id, name: t.name, logo: t.logo, played: row.played ?? null,
         won: row.wins ?? null, drawn: row.draws ?? null, lost: row.losses ?? null, goalDifference: row.goalConDiff ?? null, points: row.pts ?? null };
-    });
+    }).sort((a,b) => Number(a.position) - Number(b.position));
   }
   const matches = page.fixtures.allMatches.flatMap(f => {
     const c = membership.get(String(f.home?.id));
@@ -1176,7 +1184,7 @@ function normalizeFotmobLeague(page) {
     const scores = /^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(s.scoreStr ?? '');
     const sourceUrl = typeof f.pageUrl === 'string' && /^\/matches\/[a-z0-9-]+\/[a-z0-9]+(?:#\d+)?$/i.test(f.pageUrl) ? `https://www.fotmob.com${f.pageUrl}` : null;
     return [{ id: `fotmob:${f.id}`, providerId: String(f.id), competitionId: c.id, competition: c.name,
-      home: fotmobTeam(f.home), away: fotmobTeam(f.away), kickoff: new Date(s.utcTime).toISOString(), status,
+      home: fotmobTeam(f.home, c), away: fotmobTeam(f.away, c), kickoff: new Date(s.utcTime).toISOString(), status,
       providerStatus: s.reason?.short ?? status, statusText: s.liveTime?.short ?? s.reason?.short ?? '', clock: s.liveTime?.short ?? '', minute: Number.parseInt(s.liveTime?.short, 10) || null, period: null,
       score: { home: played && scores ? Number(scores[1]) : null, away: played && scores ? Number(scores[2]) : null },
       penalties: null, regulationScore: null, extraTimeScore: null, halfTimeScore: null, venue: null,
@@ -1239,7 +1247,7 @@ function normalizeFotmobDetail(page, match) {
     venue: info?.Stadium?.name ?? match.venue, referee: info?.Referee?.text || null, attendance: info?.Attendance ?? null,
     detailStatus: 'partial', partialErrors: [], unavailable: ['lineups', 'stats'] };
 }
-function createFotmobProvider({ fetchImpl, cache, timeoutMs }) {
+function createFotmobProvider({ fetchImpl, cache, timeoutMs }, { url = FOTMOB_LEAGUE_URL, competitions = NATIONAL_COMPETITIONS } = {}) {
   async function page(url) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -1250,13 +1258,13 @@ function createFotmobProvider({ fetchImpl, cache, timeoutMs }) {
       throw new ProviderError(controller.signal.aborted ? 'timeout' : 'network_error', 'Could not refresh the FotMob public feed.');
     } finally { clearTimeout(timer); }
   }
-  const league = () => cache.get('fotmob:national-leagues', 60_000, async () => normalizeFotmobLeague(await page(FOTMOB_LEAGUE_URL)));
+  const league = () => cache.get(`fotmob:league:${url}`, 60_000, async () => normalizeFotmobLeague(await page(url), competitions));
   const envelope = (entry, data = entry.data) => ({ data, source: FOTMOB_SOURCE, mode: 'experimental', receivedAt: entry.receivedAt, stale: entry.stale, error: entry.error ?? null });
   return {
     teams: async () => { const r = await league(); return envelope(r, r.data.teams); },
     matches: async (date, timeZone) => {
       const r = await league(), season = /^(\d{4})\/(\d{4})$/.exec(r.data.season ?? '');
-      if (season && (date < `${season[1]}-07-01` || date >= `${season[2]}-07-01`)) throw new ProviderError('season_unavailable', 'National League data is available for the current season only.');
+      if (season && (date < `${season[1]}-07-01` || date >= `${season[2]}-07-01`)) throw new ProviderError('season_unavailable', 'This competition is available for the current season only.');
       return envelope(r, r.data.matches.filter(m => localDate(m.kickoff, timeZone) === date));
     },
     team: async (id, competitionId) => {
@@ -1267,7 +1275,7 @@ function createFotmobProvider({ fetchImpl, cache, timeoutMs }) {
       const matches = r.data.matches.filter(m => m.home.id === id || m.away.id === id);
       return envelope(r, { team: t, fixtures: matches.filter(m => m.status !== 'finished').sort((a,b) => a.kickoff.localeCompare(b.kickoff)),
         results: matches.filter(m => m.status === 'finished').sort((a,b) => b.kickoff.localeCompare(a.kickoff)), standings: r.data.standings[cid], squad: [],
-        competitionId: cid, competition: NATIONAL_COMPETITIONS.find(c => c.id === cid).name, season: r.data.season,
+        competitionId: cid, competition: competitions.find(c => c.id === cid).name, season: r.data.season,
         scheduleCompetitionIds: t.competitionIds, partialErrors: [], unavailable: ['squad'] });
     },
     match: async id => {
@@ -1438,13 +1446,14 @@ function createInternationalProvider({ fetchImpl, now, cache, timeoutMs }) {
 // The public entry point combines independently cached public football sources.
 function createEspnProvider({ fetchImpl = fetch, now = Date.now, cache = new SharedCache({ now }), timeoutMs = 10_000 } = {}) {
   const options = { fetchImpl, now, cache, timeoutMs }, espn = createEspnOnlyProvider(options), fotmob = createFotmobProvider(options), internationals = createInternationalProvider(options);
-  const allCompetitions = [...ESPN_COMPETITIONS, ...NATIONAL_COMPETITIONS, ...INTERNATIONAL_COMPETITIONS];
+  const wsl2 = createFotmobProvider(options, { url: WSL2_URL, competitions: [WSL2_COMPETITION] });
+  const allCompetitions = [...ESPN_COMPETITIONS, ...NATIONAL_COMPETITIONS, WSL2_COMPETITION, ...INTERNATIONAL_COMPETITIONS];
   async function combined(method, ...args) {
-    const settled = await Promise.allSettled([espn[method](...args), fotmob[method](...args), internationals[method](...args)]);
+    const settled = await Promise.allSettled([espn[method](...args), fotmob[method](...args), internationals[method](...args), wsl2[method](...args)]);
     const successes = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
     if (!successes.length) throw new ProviderError('upstream_unavailable', method === 'teams' ? 'The team directory is unavailable.' : 'All football feeds are currently unavailable.');
     const competitionErrors = successes.flatMap(r => r.competitionErrors ?? []);
-    settled.forEach((r,i) => { const competitions = [ESPN_COMPETITIONS,NATIONAL_COMPETITIONS,INTERNATIONAL_COMPETITIONS][i];
+    settled.forEach((r,i) => { const competitions = [ESPN_COMPETITIONS,NATIONAL_COMPETITIONS,INTERNATIONAL_COMPETITIONS,[WSL2_COMPETITION]][i];
       if (r.status === 'rejected') for (const c of competitions) competitionErrors.push({ competitionId: c.id, competition: c.name, message: r.reason.message });
       else if (i && r.value.stale) for (const c of competitions) competitionErrors.push({ competitionId: c.id, competition: c.name, message: r.value.error?.message ?? 'Cached data', stale: true }); });
     const data = new Map();
@@ -1462,10 +1471,18 @@ function createEspnProvider({ fetchImpl = fetch, now = Date.now, cache = new Sha
     try { localDate(`${date}T12:00Z`, timeZone); } catch { throw new ProviderError('invalid_timezone', 'Unknown timezone.', 400); }
     return combined('matches', date, timeZone);
   }
+  async function fotmobRoute(method, id, cid) {
+    if (cid === WSL2_COMPETITION.id) return wsl2[method](id,cid);
+    if (NATIONAL_COMPETITIONS.some(c => c.id === cid) || Object.values(FOTMOB_TEAM_ALIASES).includes(id)) return fotmob[method](id,cid);
+    const results = await Promise.allSettled([fotmob[method](id,cid),wsl2[method](id,cid)]);
+    const found = results.find(r => r.status === 'fulfilled');
+    if (found) return found.value;
+    throw results.find(r => r.reason.code !== 'not_found')?.reason ?? results[0].reason;
+  }
   return { matches, teams: () => combined('teams'),
-    match: id => /^fotmob:\d+$/.test(id) ? fotmob.match(id) : internationals.ownsMatch(id) ? internationals.match(id) : espn.match(id),
+    match: id => /^fotmob:\d+$/.test(id) ? fotmobRoute('match',id) : internationals.ownsMatch(id) ? internationals.match(id) : espn.match(id),
     team: async (id, cid) => {
-      if (/^fotmob:\d+$/.test(id) || Object.values(FOTMOB_TEAM_ALIASES).includes(id)) return fotmob.team(id,cid);
+      if (/^fotmob:\d+$/.test(id) || Object.values(FOTMOB_TEAM_ALIASES).includes(id)) return fotmobRoute('team',id,cid);
       if (await internationals.knownTeam(id)) return internationals.team(id,cid);
       try { return await espn.team(id,cid); }
       catch (error) { if (error.code !== 'not_found') throw error; return internationals.discoverTeam(id,cid); }
@@ -1489,6 +1506,7 @@ const COMPETITIONS = {
   87: ['la-liga', 'ESP'], 54: ['bundesliga', 'GER'],
   55: ['serie-a', 'ITA'], 53: ['ligue-1', 'FRA'],
   64: ['scottish-premiership', 'SCO'], 9227: ['womens-super-league', 'ENG'],
+  117: ['national-league', 'ENG'], 9294: ['womens-super-league-2', 'ENG', 'women'],
   42: ['champions-league', 'INT'], 73: ['europa-league', 'INT'],
   10216: ['conference-league', 'INT'],
   940360: ['national-league-north', 'ENG'], 940374: ['national-league-south', 'ENG'],
@@ -1679,14 +1697,14 @@ return { createEspnProvider };
 
 
 const icons={pitch:'<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="3"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg>',left:'<svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>',right:'<svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>'};
-const leagues=[['premier-league','Premier League','England'],['championship','Championship','England'],['league-one','League One','England'],['league-two','League Two','England'],['national-league-north','National League North','England'],['national-league-south','National League South','England'],['champions-league','Champions League','Europe'],['europa-league','Europa League','Europe'],['conference-league','Conference League','Europe'],['la-liga','La Liga','Spain'],['bundesliga','Bundesliga','Germany'],['ligue-1','Ligue 1','France'],['scottish-premiership','Scottish Premiership','Scotland'],['serie-a','Serie A','Italy'],['womens-super-league',"Women's Super League",'England'],["world-cup","FIFA World Cup","Men's international"],["womens-world-cup","FIFA Women's World Cup","Women's international"],["euros","UEFA European Championship","Men's international"],["euro-qualifiers","UEFA European Championship Qualifying","Men's international"],["womens-euros","UEFA Women's European Championship","Women's international"],["nations-league","UEFA Nations League","Men's international"],["womens-nations-league","UEFA Women's Nations League","Women's international"],["intl-concacaf-nations-league","Concacaf Nations League","Men's international"],["intl-fifa-worldq-uefa","FIFA World Cup Qualifying - UEFA","Men's international"],["intl-fifa-worldq-concacaf","FIFA World Cup Qualifying - Concacaf","Men's international"],["intl-fifa-worldq-afc","FIFA World Cup Qualifying - AFC","Men's international"],["intl-fifa-worldq-caf","FIFA World Cup Qualifying - CAF","Men's international"],["intl-fifa-worldq-conmebol","FIFA World Cup Qualifying - CONMEBOL","Men's international"],["intl-fifa-worldq-ofc","FIFA World Cup Qualifying - OFC","Men's international"],["intl-fifa-wcq-ply","FIFA World Cup Qualifying - Playoff Tournament","Men's international"],["intl-fifa-wworldq-uefa","FIFA Women's World Cup Qualifying - UEFA","Women's international"],["intl-fifa-wwcq-ply","FIFA Women's World Cup Qualifying - Playoff Tournament","Women's international"],["mens-international-friendlies","International Friendly","Men's international"],["womens-international-friendlies","Women's International Friendly","Women's international"],["intl-concacaf-gold","Concacaf Gold Cup","Men's international"],["intl-concacaf-gold-qual","Concacaf Gold Cup Qualifying","Men's international"],["intl-concacaf-w-gold","Concacaf W Gold Cup","Women's international"],["intl-concacaf-womens-championship","Concacaf W Championship","Women's international"],["intl-caf-nations","Africa Cup of Nations","Men's international"],["intl-caf-nations-qual","Africa Cup of Nations Qualifying","Men's international"],["intl-caf-w-nations","Women's Africa Cup of Nations","Women's international"],["intl-caf-championship","African Nations Championship","Men's international"],["intl-afc-asian-cup","AFC Asian Cup","Men's international"],["intl-afc-cupq","AFC Asian Cup Qualifiers","Men's international"],["intl-conmebol-america","Copa América","Men's international"],["intl-conmebol-america-femenina","Copa América Femenina","Women's international"],["intl-aff-championship","ASEAN Championship","Men's international"],["intl-global-finalissima","CONMEBOL-UEFA Cup of Champions","Men's international"],["intl-global-w-finalissima","CONMEBOL-UEFA Women's Cup of Champions","Women's international"],["intl-fifa-shebelieves","HerLENS Cup","Women's international"],["intl-global-pinatar-cup","Pinatar Cup","Women's international"],["intl-global-arnold-clark-cup","Arnold Clark Cup","Women's international"],["intl-fifa-w-olympics","Women's Olympic Soccer Tournament","Women's international"],["intl-fifa-w-concacaf-olympicsq","Concacaf Women's Olympic Qualifying","Women's international"],["intl-afc-saff-championship","SAFF Championship","Men's international"],["intl-caf-cosafa","COSAFA Cup","Men's international"],["intl-afc-w-asian-cup","AFC Women's Asian Cup","Women's international"],["intl-global-gulf-cup","Arabian Gulf Cup","Men's international"]];
+const leagues=[['premier-league','Premier League','England'],['championship','Championship','England'],['league-one','League One','England'],['league-two','League Two','England'],['national-league','National League','England'],['national-league-north','National League North','England'],['national-league-south','National League South','England'],['champions-league','Champions League','Europe'],['europa-league','Europa League','Europe'],['conference-league','Conference League','Europe'],['la-liga','La Liga','Spain'],['bundesliga','Bundesliga','Germany'],['ligue-1','Ligue 1','France'],['scottish-premiership','Scottish Premiership','Scotland'],['serie-a','Serie A','Italy'],['womens-super-league',"Women's Super League",'England'],['womens-super-league-2','WSL2','England'],["world-cup","FIFA World Cup","Men's international"],["womens-world-cup","FIFA Women's World Cup","Women's international"],["euros","UEFA European Championship","Men's international"],["euro-qualifiers","UEFA European Championship Qualifying","Men's international"],["womens-euros","UEFA Women's European Championship","Women's international"],["nations-league","UEFA Nations League","Men's international"],["womens-nations-league","UEFA Women's Nations League","Women's international"],["intl-concacaf-nations-league","Concacaf Nations League","Men's international"],["intl-fifa-worldq-uefa","FIFA World Cup Qualifying - UEFA","Men's international"],["intl-fifa-worldq-concacaf","FIFA World Cup Qualifying - Concacaf","Men's international"],["intl-fifa-worldq-afc","FIFA World Cup Qualifying - AFC","Men's international"],["intl-fifa-worldq-caf","FIFA World Cup Qualifying - CAF","Men's international"],["intl-fifa-worldq-conmebol","FIFA World Cup Qualifying - CONMEBOL","Men's international"],["intl-fifa-worldq-ofc","FIFA World Cup Qualifying - OFC","Men's international"],["intl-fifa-wcq-ply","FIFA World Cup Qualifying - Playoff Tournament","Men's international"],["intl-fifa-wworldq-uefa","FIFA Women's World Cup Qualifying - UEFA","Women's international"],["intl-fifa-wwcq-ply","FIFA Women's World Cup Qualifying - Playoff Tournament","Women's international"],["mens-international-friendlies","International Friendly","Men's international"],["womens-international-friendlies","Women's International Friendly","Women's international"],["intl-concacaf-gold","Concacaf Gold Cup","Men's international"],["intl-concacaf-gold-qual","Concacaf Gold Cup Qualifying","Men's international"],["intl-concacaf-w-gold","Concacaf W Gold Cup","Women's international"],["intl-concacaf-womens-championship","Concacaf W Championship","Women's international"],["intl-caf-nations","Africa Cup of Nations","Men's international"],["intl-caf-nations-qual","Africa Cup of Nations Qualifying","Men's international"],["intl-caf-w-nations","Women's Africa Cup of Nations","Women's international"],["intl-caf-championship","African Nations Championship","Men's international"],["intl-afc-asian-cup","AFC Asian Cup","Men's international"],["intl-afc-cupq","AFC Asian Cup Qualifiers","Men's international"],["intl-conmebol-america","Copa América","Men's international"],["intl-conmebol-america-femenina","Copa América Femenina","Women's international"],["intl-aff-championship","ASEAN Championship","Men's international"],["intl-global-finalissima","CONMEBOL-UEFA Cup of Champions","Men's international"],["intl-global-w-finalissima","CONMEBOL-UEFA Women's Cup of Champions","Women's international"],["intl-fifa-shebelieves","HerLENS Cup","Women's international"],["intl-global-pinatar-cup","Pinatar Cup","Women's international"],["intl-global-arnold-clark-cup","Arnold Clark Cup","Women's international"],["intl-fifa-w-olympics","Women's Olympic Soccer Tournament","Women's international"],["intl-fifa-w-concacaf-olympicsq","Concacaf Women's Olympic Qualifying","Women's international"],["intl-afc-saff-championship","SAFF Championship","Men's international"],["intl-caf-cosafa","COSAFA Cup","Men's international"],["intl-afc-w-asian-cup","AFC Women's Asian Cup","Women's international"],["intl-global-gulf-cup","Arabian Gulf Cup","Men's international"]];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?esc(u.href):''}catch{return ''}};
 const londonDate=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 const dateText=(date,opts={day:'numeric',month:'short'})=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',...opts}).format(new Date(date+'T12:00:00Z'));
 const isLive=m=>['live','halftime','extra-time','penalties'].includes(m.status);
 const teamName=t=>clubName(getTeam(t),true);
-const clubName=(t,short=false)=>{if(/^London City(?: Lionesses)?(?: Women)?$/i.test(t?.name||t?.shortName||''))return 'London City Lionesses';const name=(short?t?.shortName:null)||t?.name||'Team to be confirmed';return (t?.gender==='women'||t?.competitionIds?.includes('womens-super-league'))&&!/women/i.test(name)?`${name} Women`:name};
+const clubName=(t,short=false)=>{if(/^London City(?: Lionesses)?(?: Women)?$/i.test(t?.name||t?.shortName||''))return 'London City Lionesses';const name=(short?t?.shortName:null)||t?.name||'Team to be confirmed';return (t?.gender==='women'||t?.competitionIds?.some(id=>['womens-super-league','womens-super-league-2'].includes(id)))&&!/women/i.test(name)?`${name} Women`:name};
 function readSaved(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 const systemTheme=matchMedia('(prefers-color-scheme: dark)');
 let themePreference=readSaved('touchline-theme',null);
@@ -1838,7 +1856,7 @@ function directoryTile(t){const followed=!!favourites?.includes(t.id);return `<a
 function directoryView(){
  const tokens=directoryQuery.toLowerCase().trim().split(/\s+/),genderWord=tokens.find(t=>/^(?:men|mens|men’s|men's|women|womens|women’s|women's)$/.test(t));
  const gender=genderWord?(genderWord.startsWith('women')?'women':'men'):null,q=tokens.filter(t=>t!==genderWord).join(' ');
- const list=directory.filter(t=>t.competitionIds?.some(includesCompetition)&&(!gender||(t.gender||(t.competitionIds?.includes('womens-super-league')?'women':null))===gender)&&`${clubName(t)} ${t.national?'national':''}`.toLowerCase().includes(q));
+ const list=directory.filter(t=>t.competitionIds?.some(includesCompetition)&&(!gender||(t.gender||(t.competitionIds?.some(id=>['womens-super-league','womens-super-league-2'].includes(id))?'women':'men'))===gender)&&`${clubName(t)} ${t.national?'national':''}`.toLowerCase().includes(q));
  const mine=list.filter(t=>favourites?.includes(t.id)),others=list.filter(t=>!favourites?.includes(t.id));
  const mineEmpty=directory.length?(favourites?.length?'No followed teams match these filters.':'Star a team below to add it to your favourites.'):'Loading your teams…';
  return `<main class="directory-page"><div class="directory-controls"><div class="search"><input id="directory-search" placeholder="Search teams" aria-label="Search all teams" value="${esc(directoryQuery)}">${directoryQuery?`<button class="search-clear" type="button" data-action="clear-search" aria-label="Clear team search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>`:''}</div>${competitionPicker()}</div>${directoryError?note(directoryError,'retry-directory'):''}${directoryMeta?.stale||directoryMeta?.competitionErrors?.length?note('Some team lists are unavailable or saved from an earlier check.','retry-directory','Refresh teams'):''}<section class="directory-section my-teams" aria-labelledby="my-teams-heading"><h2 id="my-teams-heading">My teams</h2>${mine.length?`<div class="team-directory">${mine.map(directoryTile).join('')}</div>`:`<p class="directory-empty">${esc(directoryError?'Your team list couldn’t be loaded.':mineEmpty)}</p>`}</section><section class="directory-section other-teams" aria-labelledby="other-teams-heading"><h2 id="other-teams-heading">${favourites?.length?'Other teams':'All teams'}</h2><div class="team-directory">${others.map(directoryTile).join('')}</div>${!others.length&&!directoryError?empty(directory.length?(mine.length?'All matching teams are above.':'No teams found.'):'Loading teams…',directory.length?(mine.length?'Your followed teams are in My teams.':'Try another name or competition.'):'Fetching teams and badges.'):''}</section></main>`;
@@ -1867,7 +1885,7 @@ const clubMottos={"liverpool": {"text": "You’ll Never Walk Alone", "source": "
 function clubMotto(t){const motto=clubMottos[t.name?.toLowerCase()]||clubMottos[t.shortName?.toLowerCase()];return motto?`<a class="club-motto" href="${esc(motto.source)}" target="_blank" rel="noopener noreferrer">${esc(motto.text)}</a>`:''}
 function pageHeading(){if(page!=='team')return '';const t=teamData?.team||teamMap.get(activeTeam)||{id:activeTeam,name:'Team'},subtitle=clubMotto(t),followed=!!favourites?.includes(t.id);return `<section class="intro page-heading club-heading"><div class="page-title">${badge(t)}<div><h1>${esc(clubName(t))}</h1>${subtitle?`<p class="subtitle">${subtitle}</p>`:''}</div></div><button class="team-button club-follow ${followed?'following':''}" data-follow="${esc(t.id)}" aria-label="${followed?'Unfollow':'Follow'} ${esc(clubName(t))}" aria-pressed="${followed}"><span class="follow-star" aria-hidden="true">${icons.star}</span><span class="follow-label">${followed?'Following':'Follow team'}</span></button></section>`}
 function pageNavigation(){return `<nav class="mastnav" aria-label="Main"><div class="tabs main-tabs"><button data-action="scores" class="${page==='scores'?'active':''}" aria-pressed="${page==='scores'}">Scores</button><button data-action="directory" class="${page!=='scores'?'active':''}" aria-pressed="${page!=='scores'}">Teams</button></div></nav>`}
-function render(){const scrollStates=['.detail-content','.table-scroll','.squad-list','.competition-options'].map(selector=>[selector,document.querySelector(selector)?.scrollTop||0]);const focus=document.activeElement,focusData=focus?.dataset;document.title=page==='team'?`${teamData?.team?clubName(teamData.team):'Team'} · Touchline`:'Touchline · Your teams. Every score.';document.getElementById('app').innerHTML=`<div class="shell"><header class="masthead"><a class="brand" href="./" data-home aria-label="Touchline home"><span class="brandmark">${icons.pitch}</span>touchline<span class="brand-dot">.</span></a>${pageNavigation()}</header>${page==='scores'?daily():page==='directory'?directoryView():teamView()}<footer class="footnote">${themeToggle()}<a class="maker-credit footer-credit" href="https://timgreen.design" target="_blank" rel="noopener noreferrer">Made by Green &amp; Sons.</a><div class="footer-data"><span>Data: <a href="https://www.espn.com/soccer/" target="_blank" rel="noopener noreferrer">ESPN</a> &amp; <a href="https://www.fotmob.com/leagues/8944/overview/national-north-south" target="_blank" rel="noopener noreferrer">FotMob</a> · <a href="https://inside.fifa.com/fifa-world-ranking" target="_blank" rel="noopener noreferrer">FIFA rankings</a></span><span class="footer-timezone">Times in Europe/London</span></div></footer></div>`;positionCompetitionMenu();const modal=mobileOpen&&matchMedia('(max-width:1039px)').matches;document.body.style.overflow=modal?'hidden':'';if(modal)document.querySelectorAll('.masthead,.intro,.list-area,.footnote,.team-header,.breadcrumb').forEach(el=>el.inert=true);for(const [selector,scrollTop] of scrollStates){const el=document.querySelector(selector);if(el)el.scrollTop=scrollTop}if(focusData?.competition)document.querySelector(`[data-competition="${focusData.competition}"]`)?.focus({preventScroll:true});if(focusData?.action?.startsWith('competitions')||focusData?.action==='toggle-theme')document.querySelector(`[data-action="${focusData.action}"]`)?.focus({preventScroll:true});if(focusData?.detail)document.querySelector(`[data-detail="${focusData.detail}"]`)?.focus({preventScroll:true});}
+function render(){const scrollStates=['.detail-content','.table-scroll','.squad-list','.competition-options'].map(selector=>[selector,document.querySelector(selector)?.scrollTop||0]);const focus=document.activeElement,focusData=focus?.dataset;document.title=page==='team'?`${teamData?.team?clubName(teamData.team):'Team'} · Touchline`:'Touchline · Your teams. Every score.';document.getElementById('app').innerHTML=`<div class="shell"><header class="masthead"><a class="brand" href="./" data-home aria-label="Touchline home"><span class="brandmark">${icons.pitch}</span>touchline<span class="brand-dot">.</span></a>${pageNavigation()}</header>${page==='scores'?daily():page==='directory'?directoryView():teamView()}<footer class="footnote">${themeToggle()}<a class="maker-credit footer-credit" href="https://timgreen.design" target="_blank" rel="noopener noreferrer">Made by Green &amp; Sons.</a><div class="footer-data"><span>Data: <a href="https://www.espn.com/soccer/" target="_blank" rel="noopener noreferrer">ESPN</a> &amp; <a href="https://www.fotmob.com" target="_blank" rel="noopener noreferrer">FotMob</a> · <a href="https://inside.fifa.com/fifa-world-ranking" target="_blank" rel="noopener noreferrer">FIFA rankings</a></span><span class="footer-timezone">Times in Europe/London</span></div></footer></div>`;positionCompetitionMenu();const modal=mobileOpen&&matchMedia('(max-width:1039px)').matches;document.body.style.overflow=modal?'hidden':'';if(modal)document.querySelectorAll('.masthead,.intro,.list-area,.footnote,.team-header,.breadcrumb').forEach(el=>el.inert=true);for(const [selector,scrollTop] of scrollStates){const el=document.querySelector(selector);if(el)el.scrollTop=scrollTop}if(focusData?.competition)document.querySelector(`[data-competition="${focusData.competition}"]`)?.focus({preventScroll:true});if(focusData?.action?.startsWith('competitions')||focusData?.action==='toggle-theme')document.querySelector(`[data-action="${focusData.action}"]`)?.focus({preventScroll:true});if(focusData?.detail)document.querySelector(`[data-detail="${focusData.detail}"]`)?.focus({preventScroll:true});}
 async function loadDay(silent=false){const request=++dayRequest,requestedDate=day;dayLoading=true;if(!silent)render();try{const r=await api(`/api/matches?date=${day}&timezone=Europe%2FLondon`);if(request!==dayRequest||requestedDate!==day)return;matches=r.data;dayMeta=r;dayError=null;rememberTeams(matches);const available=filterMatches();if(!available.some(m=>m.id===selected)&&page==='scores'){selected=available.find(fav)?.id||available[0]?.id||null;detailData=null;if(selected)loadDetail(true)}else if(selected&&page==='scores'&&silent)loadDetail(true); }catch(e){if(request!==dayRequest)return;dayError=e.message}finally{if(request===dayRequest){dayLoading=false;render()}}}
 async function loadDirectory(){try{const r=await api('/api/teams');directory=r.data;directoryMeta=r;directoryError=null;for(const t of directory)teamMap.set(t.id,{...teamMap.get(t.id),...t});if(!Array.isArray(favourites)){const legacy=readSaved('football-favourites',[]),aliases={liv:'liverpool',mci:'manchester city',ars:'arsenal',che:'chelsea',mun:'manchester united',tot:'tottenham hotspur'};favourites=legacy.map(id=>directory.find(t=>t.name.toLowerCase()===(aliases[id]||id))?.id).filter(Boolean);saveFavourites()}render()}catch(e){directoryError=e.message;if(!Array.isArray(favourites))favourites=[];render()}}
 async function loadDetail(silent=false){if(!selected)return;const id=selected,request=++detailRequest;if(!silent){detailData=detailCache.get(id)||null;detailMeta=detailMetaCache.get(id)||null;detailLoading=!detailData;detailError=null;render()}try{const r=await api(`/api/matches/${encodeURIComponent(id)}`);if(request!==detailRequest||selected!==id)return;detailData=r.data;detailMeta=r;detailCache.set(id,r.data);detailMetaCache.set(id,r);rememberTeams([r.data]);detailError=null}catch(e){if(request!==detailRequest)return;detailError=e.message}finally{if(request===detailRequest){detailLoading=false;render()}}}
