@@ -406,8 +406,8 @@ class SharedCache {
 return { COMPETITIONS, ProviderError, SharedCache, localDate };
 })();
 const International = (() => {
-// Senior national-team competitions verified against ESPN on 12 December 2026.
-// Men’s Olympics and all youth/club competitions are intentionally excluded.
+// Senior national-team coverage: each gender's selection ends at International Friendly.
+// Provider IDs verified against ESPN; regional tournaments after friendlies are excluded.
 const INTERNATIONAL_COMPETITIONS = [
   {
     "id": "world-cup",
@@ -598,246 +598,6 @@ const INTERNATIONAL_COMPETITIONS = [
     "national": true,
     "scope": "international",
     "available": true
-  },
-  {
-    "id": "intl-concacaf-gold",
-    "slug": "concacaf.gold",
-    "name": "Concacaf Gold Cup",
-    "providerLeagueId": "4004",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-concacaf-gold-qual",
-    "slug": "concacaf.gold_qual",
-    "name": "Concacaf Gold Cup Qualifying",
-    "providerLeagueId": "19778",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-concacaf-w-gold",
-    "slug": "concacaf.w.gold",
-    "name": "Concacaf W Gold Cup",
-    "providerLeagueId": "22060",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-concacaf-womens-championship",
-    "slug": "concacaf.womens.championship",
-    "name": "Concacaf W Championship",
-    "providerLeagueId": "18969",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-caf-nations",
-    "slug": "caf.nations",
-    "name": "Africa Cup of Nations",
-    "providerLeagueId": "3908",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-caf-nations-qual",
-    "slug": "caf.nations_qual",
-    "name": "Africa Cup of Nations Qualifying",
-    "providerLeagueId": "8315",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-caf-w-nations",
-    "slug": "caf.w.nations",
-    "name": "Women's Africa Cup of Nations",
-    "providerLeagueId": "23523",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-caf-championship",
-    "slug": "caf.championship",
-    "name": "African Nations Championship",
-    "providerLeagueId": "8365",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-afc-asian-cup",
-    "slug": "afc.asian.cup",
-    "name": "AFC Asian Cup",
-    "providerLeagueId": "20219",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-afc-cupq",
-    "slug": "afc.cupq",
-    "name": "AFC Asian Cup Qualifiers",
-    "providerLeagueId": "5662",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-conmebol-america",
-    "slug": "conmebol.america",
-    "name": "Copa América",
-    "providerLeagueId": "780",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-conmebol-america-femenina",
-    "slug": "conmebol.america.femenina",
-    "name": "Copa América Femenina",
-    "providerLeagueId": "20703",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-aff-championship",
-    "slug": "aff.championship",
-    "name": "ASEAN Championship",
-    "providerLeagueId": "5672",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-global-finalissima",
-    "slug": "global.finalissima",
-    "name": "CONMEBOL-UEFA Cup of Champions",
-    "providerLeagueId": "20704",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-global-w-finalissima",
-    "slug": "global.w.finalissima",
-    "name": "CONMEBOL-UEFA Women's Cup of Champions",
-    "providerLeagueId": "21191",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-fifa-shebelieves",
-    "slug": "fifa.shebelieves",
-    "name": "HerLENS Cup",
-    "providerLeagueId": "19728",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-global-pinatar-cup",
-    "slug": "global.pinatar_cup",
-    "name": "Pinatar Cup",
-    "providerLeagueId": "20571",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-global-arnold-clark-cup",
-    "slug": "global.arnold.clark_cup",
-    "name": "Arnold Clark Cup",
-    "providerLeagueId": "20566",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-fifa-w-olympics",
-    "slug": "fifa.w.olympics",
-    "name": "Women's Olympic Soccer Tournament",
-    "providerLeagueId": "3925",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-fifa-w-concacaf-olympicsq",
-    "slug": "fifa.w.concacaf.olympicsq",
-    "name": "Concacaf Women's Olympic Qualifying",
-    "providerLeagueId": "5342",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-afc-saff-championship",
-    "slug": "afc.saff.championship",
-    "name": "SAFF Championship",
-    "providerLeagueId": "18914",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-caf-cosafa",
-    "slug": "caf.cosafa",
-    "name": "COSAFA Cup",
-    "providerLeagueId": "20220",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-afc-w-asian-cup",
-    "slug": "afc.w.asian.cup",
-    "name": "AFC Women's Asian Cup",
-    "providerLeagueId": "23537",
-    "gender": "women",
-    "national": true,
-    "scope": "international",
-    "available": true
-  },
-  {
-    "id": "intl-global-gulf-cup",
-    "slug": "global.gulf_cup",
-    "name": "Arabian Gulf Cup",
-    "providerLeagueId": "23107",
-    "gender": "men",
-    "national": true,
-    "scope": "international",
-    "available": true
   }
 ];
 
@@ -856,6 +616,12 @@ const ESPN_COMPETITIONS = [
   { id: 'serie-a', name: 'Serie A', country: 'Italy', slug: 'ita.1' },
   { id: 'womens-super-league', name: "Women's Super League", country: 'England', slug: 'eng.w.1', gender: 'women' },
   { id: 'national-league', name: 'National League', country: 'England', slug: 'eng.5', gender: 'men' },
+  {"id":"fa-cup","name":"FA Cup","country":"England","slug":"eng.fa","gender":"men"},
+  {"id":"carabao-cup","name":"Carabao Cup","country":"England","slug":"eng.league_cup","gender":"men"},
+  {"id":"community-shield","name":"Community Shield","country":"England","slug":"eng.charity","gender":"men"},
+  {"id":"efl-trophy","name":"EFL Trophy","country":"England","slug":"eng.trophy","gender":"men"},
+  {"id":"womens-fa-cup","name":"Women's FA Cup","country":"England","slug":"eng.w.fa","gender":"women"},
+  {"id":"womens-league-cup","name":"Women's League Cup","country":"England","slug":"eng.w.league_cup","gender":"women"},
 ].map(c => ({ ...c, available: true }));
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const SOURCE = 'ESPN public feed';
@@ -865,11 +631,15 @@ const score = x => {
   return Number.isFinite(n) ? n : null;
 };
 const https = x => typeof x === 'string' && x.startsWith('https://') ? x : null;
+// Verified same-club IDs across cup and league feeds (16 December 2026).
+// Keep existing FotMob favourite IDs for these North/South and WSL2 clubs.
+const ESPN_TEAM_ALIASES = {"293":"fotmob:4454","4489":"fotmob:161836","19974":"fotmob:258659","20771":"fotmob:161816","21036":"fotmob:614954","21038":"fotmob:954394","21039":"fotmob:1134185","21042":"fotmob:1245983","21045":"fotmob:522326","21048":"fotmob:584552","21054":"fotmob:231484","21060":"fotmob:231478","21068":"fotmob:1134184","21070":"fotmob:231481","21076":"fotmob:1322007","22468":"fotmob:1382661","132144":"fotmob:1114695"};
+const espnTeamId = id => ESPN_TEAM_ALIASES[String(id)] ?? `espn:${id}`;
 function normalizeTeam(t, competition = null) {
   const women = competition?.gender === 'women', national = competition?.national === true;
   const name = t.displayName ?? t.name, shortName = t.shortDisplayName ?? name;
   const label = value => women && !/\bwomen\b/i.test(value) ? `${value} Women` : value;
-  return { id: `espn:${t.id}`, providerId: String(t.id), name: label(name),
+  return { id: espnTeamId(t.id), providerId: String(t.id), name: label(name),
     shortName: label(shortName), abbreviation: t.abbreviation ?? '',
     ...(competition?.gender ? { gender: competition.gender } : {}), ...(national ? { national: true } : {}),
     logo: https(t.logo ?? t.logos?.find(x => x.rel?.includes('default'))?.href ?? t.logos?.[0]?.href),
@@ -949,7 +719,7 @@ function normalizeSummary(raw, competition) {
   const entries = started ? raw.keyEvents ?? c.details ?? [] : [];
   const events = entries.map((e, i) => ({ id: String(e.id ?? i), minute: Number.parseInt(e.clock?.displayValue, 10) || null,
     clock: e.clock?.displayValue ?? '', type: e.type?.type ?? e.type?.text ?? (e.scoringPlay ? 'goal' : 'event'),
-    text: e.text ?? e.type?.text ?? (e.scoringPlay ? 'Goal' : ''), teamId: e.team?.id ? `espn:${e.team.id}` : null,
+    text: e.text ?? e.type?.text ?? (e.scoringPlay ? 'Goal' : ''), teamId: e.team?.id ? espnTeamId(e.team.id) : null,
     player: e.participants?.[0]?.athlete?.displayName ?? e.athletesInvolved?.[0]?.displayName ?? null,
     incomingPlayer: incomingSubstitute(e), icon: eventIconKind(e),
     homeScore: score(e.homeScore), awayScore: score(e.awayScore) }));
@@ -969,8 +739,8 @@ function normalizeSummary(raw, competition) {
       penalty: e.penaltyKick === true || /penalty/.test(kind),
       ownGoal: e.ownGoal === true || /own[ -]goal/.test(kind) }];
   });
-  const h = raw.boxscore?.teams?.find(t => `espn:${t.team?.id}` === match.home.id);
-  const a = raw.boxscore?.teams?.find(t => `espn:${t.team?.id}` === match.away.id);
+  const h = raw.boxscore?.teams?.find(t => espnTeamId(t.team?.id) === match.home.id);
+  const a = raw.boxscore?.teams?.find(t => espnTeamId(t.team?.id) === match.away.id);
   // Before kick-off ESPN puts season comparisons in boxscore.teams.statistics.
   // They must never be presented as statistics for this match, even if retained
   // briefly by the feed after its status changes to live.
@@ -979,7 +749,7 @@ function normalizeSummary(raw, competition) {
     .map(x => x.name).filter(name => name && !seasonOnly.has(name)));
   const stats = [...names].map(name => { const hs = h?.statistics?.find(s => s.name === name), as = a?.statistics?.find(s => s.name === name);
     return { name, label: hs?.label ?? as?.label ?? name, home: hs?.displayValue ?? null, away: as?.displayValue ?? null }; });
-  const lineups = (raw.rosters ?? []).filter(r => r.team?.id && r.roster?.some(p => p.starter === true)).map(r => ({ teamId: `espn:${r.team.id}`, teamName: r.team.displayName,
+  const lineups = (raw.rosters ?? []).filter(r => r.team?.id && r.roster?.some(p => p.starter === true)).map(r => ({ teamId: espnTeamId(r.team.id), teamName: r.team.displayName,
     formation: r.formation ?? null, players: (r.roster ?? []).map(p => ({ id: `espn:${p.athlete?.id}`, name: p.athlete?.displayName ?? '',
       number: p.jersey ?? null, position: p.position?.abbreviation ?? p.position?.name ?? null, starter: p.starter === true })) }));
   return { ...match, venue: raw.gameInfo?.venue?.fullName ?? match.venue, events, goals, stats, lineups,
@@ -1077,7 +847,7 @@ function createEspnOnlyProvider({ fetchImpl = fetch, now = Date.now, cache = new
     return envelope(await cache.get(`espn:summary:${id}`, 30_000, async () => normalizeSummary(await request(`${BASE}${c.slug}/summary?event=${matchId[2]}`), c)));
   }
   async function team(id, competitionId) {
-    if (!/^espn:\d+$/.test(id)) throw new ProviderError('invalid_id', 'Invalid team ID.', 400);
+    if (!/^espn:\d+$/.test(id) && !Object.values(ESPN_TEAM_ALIASES).includes(id)) throw new ProviderError('invalid_id', 'Invalid team ID.', 400);
     const directory = await teams(), t = directory.data.find(x => x.id === id);
     if (!t) throw new ProviderError('not_found', 'Team is not in the supported competitions.', 404);
     const primary = comp(competitionId ?? t.competitionIds.find(cid => comp(cid).country) ?? t.competitionIds[0]);
@@ -1479,10 +1249,31 @@ function createEspnProvider({ fetchImpl = fetch, now = Date.now, cache = new Sha
     if (found) return found.value;
     throw results.find(r => r.reason.code !== 'not_found')?.reason ?? results[0].reason;
   }
+  async function clubAcrossSources(id, cid) {
+    const cupSelected = ESPN_COMPETITIONS.some(c => c.id === cid);
+    const responses = await Promise.allSettled([
+      fotmobRoute('team', id, cupSelected ? undefined : cid),
+      espn.team(id, cupSelected ? cid : undefined),
+    ]);
+    const available = responses.filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (!available.length) throw responses[0].reason;
+    const preferred = responses[cupSelected ? 1 : 0];
+    if (cid && preferred.status === 'rejected') throw preferred.reason;
+    const base = preferred.status === 'fulfilled' ? preferred.value : available[0];
+    const unique = key => [...new Map(available.flatMap(r => r.data[key]).map(m => [m.id,m])).values()];
+    const competitionIds = [...new Set(available.flatMap(r => r.data.team.competitionIds))];
+    return { ...base, source: [...new Set(available.map(r=>r.source))].join(' / '),
+      receivedAt: available.map(r=>r.receivedAt).sort()[0], stale: available.some(r=>r.stale),
+      data: { ...base.data, team: { ...base.data.team, competitionIds }, scheduleCompetitionIds: competitionIds,
+        fixtures: unique('fixtures').sort((a,b)=>a.kickoff.localeCompare(b.kickoff)),
+        results: unique('results').sort((a,b)=>b.kickoff.localeCompare(a.kickoff)),
+        partialErrors: [...new Set([...available.flatMap(r=>r.data.partialErrors||[]),
+          ...responses.filter(r=>r.status==='rejected'&&r.reason.code!=='not_found').map(r=>r.reason.message)])] } };
+  }
   return { matches, teams: () => combined('teams'),
     match: id => /^fotmob:\d+$/.test(id) ? fotmobRoute('match',id) : internationals.ownsMatch(id) ? internationals.match(id) : espn.match(id),
     team: async (id, cid) => {
-      if (/^fotmob:\d+$/.test(id) || Object.values(FOTMOB_TEAM_ALIASES).includes(id)) return fotmobRoute('team',id,cid);
+      if (/^fotmob:\d+$/.test(id) || Object.values(FOTMOB_TEAM_ALIASES).includes(id)) return clubAcrossSources(id,cid);
       if (await internationals.knownTeam(id)) return internationals.team(id,cid);
       try { return await espn.team(id,cid); }
       catch (error) { if (error.code !== 'not_found') throw error; return internationals.discoverTeam(id,cid); }
@@ -1502,6 +1293,10 @@ const UK_TV_GUIDE_URL = 'https://www.fotmob.com/tv-guide/gb';
 const SOURCE = 'FotMob UK TV guide';
 const COMPETITIONS = {
   47: ['premier-league', 'ENG'], 48: ['championship', 'ENG'],
+  // English cup IDs verified against FotMob on 16 December 2026.
+  132: ['fa-cup', 'ENG'], 133: ['carabao-cup', 'ENG'],
+  247: ['community-shield', 'ENG'], 142: ['efl-trophy', 'ENG'],
+  9717: ['womens-league-cup', 'ENG', 'women'],
   108: ['league-one', 'ENG'], 109: ['league-two', 'ENG'],
   87: ['la-liga', 'ESP'], 54: ['bundesliga', 'GER'],
   55: ['serie-a', 'ITA'], 53: ['ligue-1', 'FRA'],
@@ -1522,7 +1317,7 @@ const COMPETITIONS = {
   10195: ['intl-fifa-worldq-uefa', 'INT'], 10196: ['intl-fifa-worldq-caf', 'INT'],
   10197: ['intl-fifa-worldq-afc', 'INT'], 10198: ['intl-fifa-worldq-concacaf', 'INT'],
   10199: ['intl-fifa-worldq-conmebol', 'INT'], 10200: ['intl-fifa-worldq-ofc', 'INT'],
-  10201: ['intl-fifa-wcq-ply', 'INT'], 290: ['intl-afc-asian-cup', 'INT'],
+  10201: ['intl-fifa-wcq-ply', 'INT'],
 };
 const WOMENS_COMPETITIONS = new Set(['womens-super-league', ...Object.values(COMPETITIONS).filter(c => c[2] === 'women').map(c => c[0])]);
 
@@ -1697,7 +1492,7 @@ return { createEspnProvider };
 
 
 const icons={pitch:'<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="3"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg>',left:'<svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>',right:'<svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>'};
-const leagues=[['premier-league','Premier League','England'],['championship','Championship','England'],['league-one','League One','England'],['league-two','League Two','England'],['national-league','National League','England'],['national-league-north','National League North','England'],['national-league-south','National League South','England'],['champions-league','Champions League','Europe'],['europa-league','Europa League','Europe'],['conference-league','Conference League','Europe'],['la-liga','La Liga','Spain'],['bundesliga','Bundesliga','Germany'],['ligue-1','Ligue 1','France'],['scottish-premiership','Scottish Premiership','Scotland'],['serie-a','Serie A','Italy'],['womens-super-league',"Women's Super League",'England'],['womens-super-league-2','WSL2','England'],["world-cup","FIFA World Cup","Men's international"],["womens-world-cup","FIFA Women's World Cup","Women's international"],["euros","UEFA European Championship","Men's international"],["euro-qualifiers","UEFA European Championship Qualifying","Men's international"],["womens-euros","UEFA Women's European Championship","Women's international"],["nations-league","UEFA Nations League","Men's international"],["womens-nations-league","UEFA Women's Nations League","Women's international"],["intl-concacaf-nations-league","Concacaf Nations League","Men's international"],["intl-fifa-worldq-uefa","FIFA World Cup Qualifying - UEFA","Men's international"],["intl-fifa-worldq-concacaf","FIFA World Cup Qualifying - Concacaf","Men's international"],["intl-fifa-worldq-afc","FIFA World Cup Qualifying - AFC","Men's international"],["intl-fifa-worldq-caf","FIFA World Cup Qualifying - CAF","Men's international"],["intl-fifa-worldq-conmebol","FIFA World Cup Qualifying - CONMEBOL","Men's international"],["intl-fifa-worldq-ofc","FIFA World Cup Qualifying - OFC","Men's international"],["intl-fifa-wcq-ply","FIFA World Cup Qualifying - Playoff Tournament","Men's international"],["intl-fifa-wworldq-uefa","FIFA Women's World Cup Qualifying - UEFA","Women's international"],["intl-fifa-wwcq-ply","FIFA Women's World Cup Qualifying - Playoff Tournament","Women's international"],["mens-international-friendlies","International Friendly","Men's international"],["womens-international-friendlies","Women's International Friendly","Women's international"],["intl-concacaf-gold","Concacaf Gold Cup","Men's international"],["intl-concacaf-gold-qual","Concacaf Gold Cup Qualifying","Men's international"],["intl-concacaf-w-gold","Concacaf W Gold Cup","Women's international"],["intl-concacaf-womens-championship","Concacaf W Championship","Women's international"],["intl-caf-nations","Africa Cup of Nations","Men's international"],["intl-caf-nations-qual","Africa Cup of Nations Qualifying","Men's international"],["intl-caf-w-nations","Women's Africa Cup of Nations","Women's international"],["intl-caf-championship","African Nations Championship","Men's international"],["intl-afc-asian-cup","AFC Asian Cup","Men's international"],["intl-afc-cupq","AFC Asian Cup Qualifiers","Men's international"],["intl-conmebol-america","Copa América","Men's international"],["intl-conmebol-america-femenina","Copa América Femenina","Women's international"],["intl-aff-championship","ASEAN Championship","Men's international"],["intl-global-finalissima","CONMEBOL-UEFA Cup of Champions","Men's international"],["intl-global-w-finalissima","CONMEBOL-UEFA Women's Cup of Champions","Women's international"],["intl-fifa-shebelieves","HerLENS Cup","Women's international"],["intl-global-pinatar-cup","Pinatar Cup","Women's international"],["intl-global-arnold-clark-cup","Arnold Clark Cup","Women's international"],["intl-fifa-w-olympics","Women's Olympic Soccer Tournament","Women's international"],["intl-fifa-w-concacaf-olympicsq","Concacaf Women's Olympic Qualifying","Women's international"],["intl-afc-saff-championship","SAFF Championship","Men's international"],["intl-caf-cosafa","COSAFA Cup","Men's international"],["intl-afc-w-asian-cup","AFC Women's Asian Cup","Women's international"],["intl-global-gulf-cup","Arabian Gulf Cup","Men's international"]];
+const leagues=[["premier-league","Premier League","England"],["championship","Championship","England"],["league-one","League One","England"],["league-two","League Two","England"],["national-league","National League","England"],["national-league-north","National League North","England"],["national-league-south","National League South","England"],["fa-cup","FA Cup","England"],["carabao-cup","Carabao Cup","England"],["community-shield","Community Shield","England"],["efl-trophy","EFL Trophy","England"],["champions-league","Champions League","Europe"],["europa-league","Europa League","Europe"],["conference-league","Conference League","Europe"],["la-liga","La Liga","Spain"],["bundesliga","Bundesliga","Germany"],["ligue-1","Ligue 1","France"],["scottish-premiership","Scottish Premiership","Scotland"],["serie-a","Serie A","Italy"],["womens-super-league","Women's Super League","England"],["womens-super-league-2","WSL2","England"],["womens-fa-cup","Women's FA Cup","England"],["womens-league-cup","Women's League Cup","England"],["world-cup","FIFA World Cup","Men's international"],["womens-world-cup","FIFA Women's World Cup","Women's international"],["euros","UEFA European Championship","Men's international"],["euro-qualifiers","UEFA European Championship Qualifying","Men's international"],["womens-euros","UEFA Women's European Championship","Women's international"],["nations-league","UEFA Nations League","Men's international"],["womens-nations-league","UEFA Women's Nations League","Women's international"],["intl-concacaf-nations-league","Concacaf Nations League","Men's international"],["intl-fifa-worldq-uefa","FIFA World Cup Qualifying - UEFA","Men's international"],["intl-fifa-worldq-concacaf","FIFA World Cup Qualifying - Concacaf","Men's international"],["intl-fifa-worldq-afc","FIFA World Cup Qualifying - AFC","Men's international"],["intl-fifa-worldq-caf","FIFA World Cup Qualifying - CAF","Men's international"],["intl-fifa-worldq-conmebol","FIFA World Cup Qualifying - CONMEBOL","Men's international"],["intl-fifa-worldq-ofc","FIFA World Cup Qualifying - OFC","Men's international"],["intl-fifa-wcq-ply","FIFA World Cup Qualifying - Playoff Tournament","Men's international"],["intl-fifa-wworldq-uefa","FIFA Women's World Cup Qualifying - UEFA","Women's international"],["intl-fifa-wwcq-ply","FIFA Women's World Cup Qualifying - Playoff Tournament","Women's international"],["mens-international-friendlies","International Friendly","Men's international"],["womens-international-friendlies","Women's International Friendly","Women's international"]];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?esc(u.href):''}catch{return ''}};
 const londonDate=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -1907,4 +1702,3 @@ const initial=new URLSearchParams(location.search);render();loadDirectory();load
 
 matchMedia('(max-width:700px)').addEventListener('change',e=>{if(!e.matches&&teamTab==='stats')teamTab='results';if(page==='team')render()});
 </script></body></html>
-
