@@ -1250,6 +1250,7 @@ function createEspnProvider({ fetchImpl = fetch, now = Date.now, cache = new Sha
     throw results.find(r => r.reason.code !== 'not_found')?.reason ?? results[0].reason;
   }
   async function clubAcrossSources(id, cid) {
+    if (!Object.values(ESPN_TEAM_ALIASES).includes(id) && !Object.values(FOTMOB_TEAM_ALIASES).includes(id)) return fotmobRoute('team',id,cid);
     const cupSelected = ESPN_COMPETITIONS.some(c => c.id === cid);
     const responses = await Promise.allSettled([
       fotmobRoute('team', id, cupSelected ? undefined : cid),
